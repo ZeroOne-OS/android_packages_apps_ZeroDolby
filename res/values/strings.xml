@@ -185,6 +185,12 @@
     <string name="app_profile_conflict_summary">⚠ Disabled while per-app profiles are active — they conflict</string>
     <string name="device_state_memory_section_title">Audio Device Memory</string>
     <!-- Home -->
+    <string name="zeroone_sound_subtitle">Dolby Atmos &amp; acoustic tuning</string>
+    <string name="dolby_turned_off">Turned off</string>
+    <string name="dolby_lab_active_suffix">Sound Lab active</string>
+    <string name="eq_subtitle">Frequency curve &amp; custom presets</string>
+    <string name="lab_subtitle">AutoEQ, dynamics &amp; Bluetooth codec</string>
+    <string name="adv_subtitle">Tone shaping, surround &amp; dynamics</string>
     <string name="dolby_status_speaker">Speaker</string>
     <string name="dolby_status_headphones">Headphones</string>
     <string name="dolby_status_lab">Sound Lab</string>

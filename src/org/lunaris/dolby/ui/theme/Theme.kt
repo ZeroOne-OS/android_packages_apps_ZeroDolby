@@ -1,17 +1,22 @@
 /*
  * Copyright (C) 2024-2025 Lunaris AOSP
+ * Copyright (C) 2026 ZeroOne OS
  * SPDX-License-Identifier: Apache-2.0
  */
 
 package org.lunaris.dolby.ui.theme
 
 import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -21,12 +26,114 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
+/**
+ * Serene Editorial M3 Expressive surface & monotone Monet tokens shared across ZeroDolby.
+ * Everything stays strictly inside one harmonious Monet primary hue family with calm contrast.
+ */
+@Immutable
+data class SerenePalette(
+    val isDark: Boolean,
+    val canvas: Color,
+    val card: Color,
+    val well: Color,
+    val wellElevated: Color,
+    val heroStart: Color,
+    val heroEnd: Color,
+    val heroOffStart: Color,
+    val heroOffEnd: Color,
+    val heroOnContent: Color,
+    val heroPillBg: Color,
+    val heroEmblemBg: Color,
+    val tonalActive: Color,
+    val dockContainer: Color,
+    val dockBorder: Color,
+)
+
+private val LocalSerenePalette = staticCompositionLocalOf {
+    SerenePalette(
+        isDark = true,
+        canvas = Color(0xFF0A0C0E),
+        card = Color(0xFF121619),
+        well = Color(0xFF181D21),
+        wellElevated = Color(0xFF1F262B),
+        heroStart = Color(0xFF1F3C42),
+        heroEnd = Color(0xFF14262B),
+        heroOffStart = Color(0xFF1A1F23),
+        heroOffEnd = Color(0xFF13171A),
+        heroOnContent = Color(0xFFF0F4F5),
+        heroPillBg = Color(0x520A0C0E),
+        heroEmblemBg = Color(0x6E0A0C0E),
+        tonalActive = Color(0xFF1A2F35),
+        dockContainer = Color(0xE8151A1D),
+        dockBorder = Color(0x14FFFFFF),
+    )
+}
+
+object SereneTheme {
+    val palette: SerenePalette
+        @Composable get() = LocalSerenePalette.current
+}
+
+private fun buildSerenePalette(scheme: ColorScheme, dark: Boolean): SerenePalette {
+    return if (dark) {
+        val canvas = lerp(Color(0xFF0A0C0E), scheme.surface, 0.25f)
+        val card = lerp(Color(0xFF121619), scheme.surfaceContainerLow, 0.45f)
+        val well = lerp(Color(0xFF181D21), scheme.surfaceContainerHigh, 0.45f)
+        val wellElevated = lerp(Color(0xFF1F262B), scheme.surfaceContainerHighest, 0.45f)
+        val heroStart = lerp(scheme.primaryContainer, canvas, 0.18f)
+        val heroEnd = lerp(scheme.primaryContainer, canvas, 0.56f)
+        val tonalActive = lerp(scheme.primaryContainer, card, 0.45f)
+        SerenePalette(
+            isDark = true,
+            canvas = canvas,
+            card = card,
+            well = well,
+            wellElevated = wellElevated,
+            heroStart = heroStart,
+            heroEnd = heroEnd,
+            heroOffStart = well,
+            heroOffEnd = card,
+            heroOnContent = Color(0xFFF0F4F5),
+            heroPillBg = Color.Black.copy(alpha = 0.34f),
+            heroEmblemBg = Color.Black.copy(alpha = 0.44f),
+            tonalActive = tonalActive,
+            dockContainer = lerp(card, well, 0.55f).copy(alpha = 0.94f),
+            dockBorder = Color.White.copy(alpha = 0.08f),
+        )
+    } else {
+        val canvas = scheme.surfaceContainerLowest
+        val card = scheme.surfaceContainerLow
+        val well = scheme.surfaceContainer
+        val wellElevated = scheme.surfaceContainerHigh
+        val heroStart = lerp(scheme.primaryContainer, Color.White, 0.12f)
+        val heroEnd = lerp(scheme.primaryContainer, scheme.surfaceContainerHigh, 0.35f)
+        val tonalActive = scheme.primaryContainer.copy(alpha = 0.65f)
+        SerenePalette(
+            isDark = false,
+            canvas = canvas,
+            card = card,
+            well = well,
+            wellElevated = wellElevated,
+            heroStart = heroStart,
+            heroEnd = heroEnd,
+            heroOffStart = wellElevated,
+            heroOffEnd = well,
+            heroOnContent = scheme.onPrimaryContainer,
+            heroPillBg = Color.White.copy(alpha = 0.58f),
+            heroEmblemBg = Color.White.copy(alpha = 0.70f),
+            tonalActive = tonalActive,
+            dockContainer = scheme.surfaceContainerHigh.copy(alpha = 0.95f),
+            dockBorder = scheme.outlineVariant.copy(alpha = 0.35f),
+        )
+    }
+}
+
 private val ExpressiveShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp)
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 private val DolbyTypography = Typography(
@@ -44,63 +151,63 @@ private val DolbyTypography = Typography(
     ),
     displaySmall = TextStyle(
         fontWeight = FontWeight.SemiBold,
-        fontSize = 36.sp,
-        lineHeight = 44.sp,
-        letterSpacing = 0.sp
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.8).sp
     ),
     headlineLarge = TextStyle(
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 32.sp,
-        lineHeight = 40.sp,
-        letterSpacing = 0.sp
+        lineHeight = 38.sp,
+        letterSpacing = (-0.6).sp
     ),
     headlineMedium = TextStyle(
         fontWeight = FontWeight.SemiBold,
         fontSize = 28.sp,
-        lineHeight = 36.sp,
-        letterSpacing = 0.sp
+        lineHeight = 34.sp,
+        letterSpacing = (-0.4).sp
     ),
     headlineSmall = TextStyle(
         fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
-        letterSpacing = 0.sp
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        letterSpacing = (-0.2).sp
     ),
     titleLarge = TextStyle(
         fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+        letterSpacing = (-0.15).sp
     ),
     titleMedium = TextStyle(
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.15.sp
+        lineHeight = 22.sp,
+        letterSpacing = (-0.1).sp
     ),
     titleSmall = TextStyle(
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 20.sp,
-        letterSpacing = 0.1.sp
+        letterSpacing = 0.sp
     ),
     bodyLarge = TextStyle(
         fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+        letterSpacing = 0.1.sp
     ),
     bodyMedium = TextStyle(
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
-        letterSpacing = 0.25.sp
+        letterSpacing = 0.15.sp
     ),
     bodySmall = TextStyle(
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.4.sp
+        letterSpacing = 0.2.sp
     ),
     labelLarge = TextStyle(
         fontWeight = FontWeight.Medium,
@@ -112,13 +219,13 @@ private val DolbyTypography = Typography(
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
+        letterSpacing = 0.2.sp
     ),
     labelSmall = TextStyle(
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
+        lineHeight = 15.sp,
+        letterSpacing = 0.2.sp
     )
 )
 
@@ -137,13 +244,14 @@ fun DolbyTheme(
         darkTheme -> darkColorScheme()
         else -> lightColorScheme()
     }
-    
+    val serene = buildSerenePalette(colorScheme, darkTheme)
+
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.surface.toArgb()
-            window.navigationBarColor = colorScheme.surface.toArgb()
+            window.statusBarColor = Color.Transparent.toArgb()
+            window.navigationBarColor = Color.Transparent.toArgb()
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !darkTheme
                 isAppearanceLightNavigationBars = !darkTheme
@@ -151,11 +259,13 @@ fun DolbyTheme(
         }
     }
 
-    MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
-        shapes = ExpressiveShapes,
-        typography = DolbyTypography,
-        content = content
-    )
+    CompositionLocalProvider(LocalSerenePalette provides serene) {
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            motionScheme = MotionScheme.expressive(),
+            shapes = ExpressiveShapes,
+            typography = DolbyTypography,
+            content = content
+        )
+    }
 }

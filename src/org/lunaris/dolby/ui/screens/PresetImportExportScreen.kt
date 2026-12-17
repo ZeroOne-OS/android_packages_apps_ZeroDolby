@@ -30,6 +30,7 @@ import org.lunaris.dolby.data.PresetExportManager
 import org.lunaris.dolby.domain.models.EqualizerPreset
 import org.lunaris.dolby.domain.models.EqualizerUiState
 import org.lunaris.dolby.ui.components.ModernConfirmDialog
+import org.lunaris.dolby.ui.theme.SereneTheme
 import org.lunaris.dolby.ui.viewmodel.EqualizerViewModel
 import org.lunaris.dolby.utils.ToastHelper
 
@@ -186,7 +187,7 @@ fun PresetImportExportScreen(
                 )
             )
         },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer
+        containerColor = SereneTheme.palette.canvas
     ) { paddingValues ->
         Box(modifier = Modifier.padding(paddingValues)) {
             when (val state = uiState) {

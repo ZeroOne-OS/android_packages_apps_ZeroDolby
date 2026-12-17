@@ -42,6 +42,7 @@ import org.lunaris.dolby.audio.CorrectionParser
 import org.lunaris.dolby.audio.SoundLab
 import org.lunaris.dolby.data.DolbyRepository
 import org.lunaris.dolby.ui.components.*
+import org.lunaris.dolby.ui.theme.SereneTheme
 import org.lunaris.dolby.ui.viewmodel.LabViewModel
 import org.lunaris.dolby.utils.*
 import kotlin.math.roundToInt
@@ -61,6 +62,7 @@ fun SoundLabScreen(
     val layoutDirection = LocalLayoutDirection.current
     val cutoutInsets = WindowInsets.displayCutout.asPaddingValues()
     val snackbarHostState = remember { SnackbarHostState() }
+    val serene = SereneTheme.palette
 
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
@@ -68,20 +70,10 @@ fun SoundLabScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.lab_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-            )
+            Spacer(modifier = Modifier.statusBarsPadding().height(8.dp))
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer
+        containerColor = serene.canvas
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
             SoundLabContent(
@@ -105,12 +97,12 @@ fun SoundLabScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(130.dp)
+                    .height(124.dp)
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f)
+                                serene.canvas.copy(alpha = 0.94f)
                             )
                         )
                     )
@@ -165,9 +157,16 @@ private fun SoundLabContent(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 136.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 132.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item {
+            SereneEditorialHeader(
+                title = stringResource(R.string.lab_title),
+                subtitle = stringResource(R.string.lab_subtitle)
+            )
+        }
+
         item {
             LabHeroCard(
                 state = state,
@@ -304,49 +303,68 @@ private fun LabHeroCard(
     val haptic = rememberHapticFeedback()
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
-    val container = if (state.enabled) colors.secondaryContainer else colors.surfaceBright
-    val content = if (state.enabled) colors.onSecondaryContainer else colors.onSurface
+    val serene = SereneTheme.palette
+    val start = if (state.enabled) serene.heroStart else serene.heroOffStart
+    val end = if (state.enabled) serene.heroEnd else serene.heroOffEnd
+    val content = if (state.enabled) serene.heroOnContent else colors.onSurfaceVariant
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = container)
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(colors.secondary, MaterialTheme.shapes.large),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.Science, contentDescription = null, tint = colors.onSecondary)
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.lab_enable),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = content
-                    )
-                    Text(
-                        text = stringResource(R.string.lab_summary),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = content.copy(alpha = 0.8f)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Switch(
-                    checked = state.enabled,
-                    onCheckedChange = {
-                        scope.launch {
-                            haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.HEAVY_CLICK)
-                        }
-                        onEnabledChange(it)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(start, end)))
+        ) {
+            SilkWaveBackdrop(
+                active = state.enabled,
+                accentColor = colors.primary,
+                modifier = Modifier.matchParentSize()
+            )
+            Column(modifier = Modifier.padding(22.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(serene.heroEmblemBg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Science,
+                            contentDescription = null,
+                            tint = if (state.enabled) colors.primary else colors.onSurfaceVariant,
+                            modifier = Modifier.size(21.dp)
+                        )
                     }
-                )
-            }
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.lab_enable),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = content
+                        )
+                        Text(
+                            text = stringResource(R.string.lab_summary),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = content.copy(alpha = 0.74f)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Switch(
+                        checked = state.enabled,
+                        onCheckedChange = {
+                            scope.launch {
+                                haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.HEAVY_CLICK)
+                            }
+                            onEnabledChange(it)
+                        }
+                    )
+                }
 
             AnimatedVisibility(visible = state.enabled) {
                 Column {
@@ -412,16 +430,18 @@ private fun LabHeroCard(
                 }
             }
         }
+        }
     }
 }
 
 @Composable
 private fun ChainStage(label: String, active: Boolean) {
     val colors = MaterialTheme.colorScheme
+    val serene = SereneTheme.palette
     Surface(
         shape = CircleShape,
-        color = if (active) colors.secondary else colors.surfaceContainerHighest,
-        contentColor = if (active) colors.onSecondary else colors.onSurfaceVariant
+        color = if (active) colors.primary else serene.heroPillBg,
+        contentColor = if (active) colors.onPrimary else serene.heroOnContent.copy(alpha = 0.65f)
     ) {
         Text(
             text = label,

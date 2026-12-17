@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 import org.lunaris.dolby.R
 import org.lunaris.dolby.audio.SoundLab
 import org.lunaris.dolby.ui.components.*
+import org.lunaris.dolby.ui.theme.SereneTheme
 import org.lunaris.dolby.ui.viewmodel.EqualizerViewModel
 import org.lunaris.dolby.domain.models.*
 import org.lunaris.dolby.utils.*
@@ -66,59 +67,50 @@ fun ModernEqualizerScreen(
     
     val layoutDirection = LocalLayoutDirection.current
     val cutoutInsets = WindowInsets.displayCutout.asPaddingValues()
+    val serene = SereneTheme.palette
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        stringResource(R.string.dolby_preset),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    ) 
-                },
-                actions = {
-                    IconButton(onClick = { showSaveDialog = true }) {
-                        Icon(
-                            Icons.Default.Save, 
-                            contentDescription = "Save",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    IconButton(onClick = { showResetDialog = true }) {
-                        Icon(
-                            Icons.Default.RestartAlt, 
-                            contentDescription = "Reset",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    IconButton(onClick = { navController.navigate("import_export") }) {
-                        Icon(
-                            Icons.Default.ImportExport, 
-                            contentDescription = "Import/Export",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    if (uiState is EqualizerUiState.Success) {
-                        val state = uiState as EqualizerUiState.Success
-                        if (state.currentPreset.isUserDefined) {
-                            IconButton(onClick = { showDeleteDialog = true }) {
-                                Icon(
-                                    Icons.Default.Delete, 
-                                    contentDescription = "Delete",
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SereneOrbButton(
+                    icon = Icons.Default.Save,
+                    contentDescription = "Save",
+                    onClick = { showSaveDialog = true }
                 )
-            )
+                Spacer(modifier = Modifier.width(8.dp))
+                SereneOrbButton(
+                    icon = Icons.Default.RestartAlt,
+                    contentDescription = "Reset",
+                    onClick = { showResetDialog = true }
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                SereneOrbButton(
+                    icon = Icons.Default.ImportExport,
+                    contentDescription = "Import/Export",
+                    onClick = { navController.navigate("import_export") }
+                )
+                if (uiState is EqualizerUiState.Success) {
+                    val state = uiState as EqualizerUiState.Success
+                    if (state.currentPreset.isUserDefined) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        SereneOrbButton(
+                            icon = Icons.Default.Delete,
+                            contentDescription = "Delete",
+                            tint = MaterialTheme.colorScheme.error,
+                            onClick = { showDeleteDialog = true }
+                        )
+                    }
+                }
+            }
         },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer
+        containerColor = serene.canvas
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
         when (val state = uiState) {
@@ -179,12 +171,12 @@ fun ModernEqualizerScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(130.dp)
+                    .height(124.dp)
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f)
+                                serene.canvas.copy(alpha = 0.94f)
                             )
                         )
                     )
@@ -275,18 +267,25 @@ private fun ModernEqualizerContent(
     val canEdit = isBandModeCompatible || isFlatPreset
     val isActive = canEdit && !isFlatPreset
     
+    val serene = SereneTheme.palette
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 136.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 132.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        SereneEditorialHeader(
+            title = stringResource(R.string.dolby_preset),
+            subtitle = stringResource(R.string.eq_subtitle)
+        )
+
         if (labShaping) {
             Surface(
                 onClick = onOpenLab,
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                shape = RoundedCornerShape(20.dp),
+                color = serene.tonalActive,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -297,20 +296,20 @@ private fun ModernEqualizerContent(
                     Icon(
                         imageVector = Icons.Default.Science,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(20.dp)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = stringResource(R.string.eq_lab_also_active),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -320,9 +319,8 @@ private fun ModernEqualizerContent(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceBright
-            )
+            colors = CardDefaults.cardColors(containerColor = serene.card),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             ModernPresetSelector(
                 presets = state.presets,
@@ -379,11 +377,10 @@ private fun ModernEqualizerContent(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceBright
-            )
+            colors = CardDefaults.cardColors(containerColor = serene.card),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(18.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(bottom = 12.dp)
@@ -462,14 +459,14 @@ private fun CurveViewContent(
     canEdit: Boolean,
     isActive: Boolean
 ) {
+    val serene = SereneTheme.palette
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .height(380.dp),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceBright
-        )
+        colors = CardDefaults.cardColors(containerColor = serene.card),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -537,15 +534,15 @@ private fun SlidersViewContent(
     viewModel: EqualizerViewModel,
     canEdit: Boolean
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val serene = SereneTheme.palette
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(180.dp),
             shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceBright
-            )
+            colors = CardDefaults.cardColors(containerColor = serene.card),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Row(
@@ -587,9 +584,8 @@ private fun SlidersViewContent(
                 .fillMaxWidth()
                 .height(380.dp),
             shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceBright
-            )
+            colors = CardDefaults.cardColors(containerColor = serene.card),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -681,6 +677,7 @@ private fun ViewModeTile(
     val haptic = rememberHapticFeedback()
     val scope = rememberCoroutineScope()
     
+    val serene = SereneTheme.palette
     Surface(
         onClick = {
             scope.launch {
@@ -689,61 +686,32 @@ private fun ViewModeTile(
             onClick()
         },
         modifier = modifier
-            .height(72.dp)
-            .squishable(enabled = true, scaleDown = 0.93f),
-        color = if (isSelected)
-            MaterialTheme.colorScheme.primaryContainer
-        else
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        shape = if (isSelected)
-            MaterialTheme.shapes.extraLarge
-        else
-            MaterialTheme.shapes.large,
-        border = if (isSelected)
-            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        else null
+            .height(56.dp)
+            .squishable(enabled = true, scaleDown = 0.95f),
+        color = if (isSelected) serene.tonalActive else serene.well,
+        shape = RoundedCornerShape(18.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start
+            horizontalArrangement = Arrangement.Center
         ) {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = if (isSelected)
-                    MaterialTheme.shapes.extraLarge
-                else
-                    MaterialTheme.shapes.medium,
-                color = if (isSelected)
-                    MaterialTheme.colorScheme.primary
-                else
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (isSelected)
-                            MaterialTheme.colorScheme.onPrimary
-                        else
-                            MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-            
-            Spacer(modifier = Modifier.width(12.dp))
-            
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (isSelected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(19.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected)
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                else
-                    MaterialTheme.colorScheme.onSurface
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (isSelected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -757,13 +725,13 @@ private fun BandModeSelector(
 ) {
     val haptic = rememberHapticFeedback()
     val scope = rememberCoroutineScope()
-    
+    val serene = SereneTheme.palette
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceBright
-        )
+        colors = CardDefaults.cardColors(containerColor = serene.card),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(
@@ -824,6 +792,7 @@ private fun BandModeTile(
     val haptic = rememberHapticFeedback()
     val scope = rememberCoroutineScope()
     
+    val serene = SereneTheme.palette
     Surface(
         onClick = {
             scope.launch {
@@ -832,19 +801,10 @@ private fun BandModeTile(
             onClick()
         },
         modifier = modifier
-            .height(80.dp)
-            .squishable(enabled = true, scaleDown = 0.93f),
-        color = if (isSelected)
-            MaterialTheme.colorScheme.primaryContainer
-        else
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        shape = if (isSelected)
-            MaterialTheme.shapes.extraLarge
-        else
-            MaterialTheme.shapes.large,
-        border = if (isSelected)
-            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        else null
+            .height(68.dp)
+            .squishable(enabled = true, scaleDown = 0.95f),
+        color = if (isSelected) serene.tonalActive else serene.well,
+        shape = RoundedCornerShape(18.dp)
     ) {
         Column(
             modifier = Modifier

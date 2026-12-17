@@ -32,6 +32,7 @@ import org.lunaris.dolby.R
 import org.lunaris.dolby.data.AppInfo
 import org.lunaris.dolby.domain.models.AppProfileUiState
 import org.lunaris.dolby.ui.components.ModernConfirmDialog
+import org.lunaris.dolby.ui.theme.SereneTheme
 import org.lunaris.dolby.ui.viewmodel.AppProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -90,7 +91,7 @@ fun AppProfileScreen(
                 )
             )
         },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer
+        containerColor = SereneTheme.palette.canvas
     ) { paddingValues ->
         when (val state = uiState) {
             is AppProfileUiState.Loading -> {

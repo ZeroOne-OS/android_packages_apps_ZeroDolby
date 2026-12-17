@@ -1,15 +1,20 @@
 /*
  * Copyright (C) 2024-2025 Lunaris AOSP
+ * Copyright (C) 2026 ZeroOne OS
  * SPDX-License-Identifier: Apache-2.0
  */
 
 package org.lunaris.dolby.ui.components
 
 import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,13 +23,19 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.lunaris.dolby.R
+import org.lunaris.dolby.ui.theme.SereneTheme
 import org.lunaris.dolby.utils.*
 
+/**
+ * Airy floating frosted capsule dock matching the v3 prototype.
+ * Selected item expands smoothly into a calm tonal pill; inactive items remain clean orbs.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FloatingNavToolbar(
@@ -34,166 +45,122 @@ fun FloatingNavToolbar(
 ) {
     val haptic = rememberHapticFeedback()
     val scope = rememberCoroutineScope()
-    
-    val isHomeSelected = currentRoute == "settings"
-    val isEqualizerSelected = currentRoute == "equalizer"
-    val isAdvancedSelected = currentRoute == "advanced"
-    val isLabSelected = currentRoute == "lab"
-    
-    val containerColor = MaterialTheme.colorScheme.primaryContainer
-    val onContainerColor = MaterialTheme.colorScheme.onPrimaryContainer
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
+    val serene = SereneTheme.palette
 
     Box(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        HorizontalFloatingToolbar(
-            expanded = true,
-            colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(
-                toolbarContainerColor = containerColor,
-                toolbarContentColor = onContainerColor
-            ),
-            modifier = Modifier
-                .padding(
-                    top = FloatingToolbarDefaults.ScreenOffset,
-                    bottom = FloatingToolbarDefaults.ScreenOffset
-                )
-                .shadow(
-                    elevation = 16.dp,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    ambientColor = Color.Black.copy(alpha = 0.4f),
-                    spotColor = Color.Black.copy(alpha = 0.5f)
-                )
+        Surface(
+            shape = CircleShape,
+            color = serene.dockContainer,
+            border = BorderStroke(1.dp, serene.dockBorder),
+            modifier = Modifier.shadow(
+                elevation = 16.dp,
+                shape = CircleShape,
+                ambientColor = Color.Black.copy(alpha = 0.45f),
+                spotColor = Color.Black.copy(alpha = 0.55f)
+            )
         ) {
-            NavToolbarItem(
-                icon = Icons.Default.Home,
-                label = stringResource(R.string.home),
-                selected = isHomeSelected,
-                primaryColor = primaryColor,
-                onPrimaryColor = onPrimaryColor,
-                containerColor = containerColor,
-                onContainerColor = onContainerColor,
-                onClick = {
-                    scope.launch {
-                        haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.DOUBLE_CLICK)
+            Row(
+                modifier = Modifier.padding(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                DockItem(
+                    icon = Icons.Rounded.Home,
+                    label = stringResource(R.string.home),
+                    selected = currentRoute == "settings",
+                    onClick = {
+                        scope.launch {
+                            haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.DOUBLE_CLICK)
+                        }
+                        onNavigate("settings")
                     }
-                    onNavigate("settings")
-                }
-            )
-            
-            NavToolbarItem(
-                icon = Icons.Default.GraphicEq,
-                label = stringResource(R.string.equalizer),
-                selected = isEqualizerSelected,
-                isEqualizer = true,
-                primaryColor = primaryColor,
-                onPrimaryColor = onPrimaryColor,
-                containerColor = containerColor,
-                onContainerColor = onContainerColor,
-                onClick = {
-                    scope.launch {
-                        haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.DOUBLE_CLICK)
+                )
+                DockItem(
+                    icon = Icons.Rounded.GraphicEq,
+                    label = stringResource(R.string.equalizer),
+                    selected = currentRoute == "equalizer",
+                    onClick = {
+                        scope.launch {
+                            haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.DOUBLE_CLICK)
+                        }
+                        onNavigate("equalizer")
                     }
-                    onNavigate("equalizer")
-                }
-            )
-            
-            NavToolbarItem(
-                icon = Icons.Default.Science,
-                label = stringResource(R.string.lab),
-                selected = isLabSelected,
-                primaryColor = primaryColor,
-                onPrimaryColor = onPrimaryColor,
-                containerColor = containerColor,
-                onContainerColor = onContainerColor,
-                onClick = {
-                    scope.launch {
-                        haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.DOUBLE_CLICK)
+                )
+                DockItem(
+                    icon = Icons.Rounded.Science,
+                    label = stringResource(R.string.lab),
+                    selected = currentRoute == "lab",
+                    onClick = {
+                        scope.launch {
+                            haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.DOUBLE_CLICK)
+                        }
+                        onNavigate("lab")
                     }
-                    onNavigate("lab")
-                }
-            )
-
-            NavToolbarItem(
-                icon = Icons.Default.Settings,
-                label = stringResource(R.string.advanced),
-                selected = isAdvancedSelected,
-                primaryColor = primaryColor,
-                onPrimaryColor = onPrimaryColor,
-                containerColor = containerColor,
-                onContainerColor = onContainerColor,
-                onClick = {
-                    scope.launch {
-                        haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.DOUBLE_CLICK)
+                )
+                DockItem(
+                    icon = Icons.Rounded.Tune,
+                    label = stringResource(R.string.advanced),
+                    selected = currentRoute == "advanced",
+                    onClick = {
+                        scope.launch {
+                            haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.DOUBLE_CLICK)
+                        }
+                        onNavigate("advanced")
                     }
-                    onNavigate("advanced")
-                }
-            )
+                )
+            }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun NavToolbarItem(
+private fun DockItem(
     icon: ImageVector,
     label: String,
     selected: Boolean,
-    primaryColor: Color,
-    onPrimaryColor: Color,
-    containerColor: Color,
-    onContainerColor: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    isEqualizer: Boolean = false
+    modifier: Modifier = Modifier
 ) {
-    val currentSelectionKey = remember(selected) { selected }
-    
-    ToggleButton(
-        checked = selected,
-        onCheckedChange = { onClick() },
-        colors = ToggleButtonDefaults.toggleButtonColors(
-            containerColor = containerColor,
-            contentColor = onContainerColor,
-            checkedContainerColor = primaryColor,
-            checkedContentColor = onPrimaryColor
-        ),
-        shapes = ToggleButtonDefaults.shapes(
-            androidx.compose.foundation.shape.CircleShape,
-            androidx.compose.foundation.shape.CircleShape,
-            androidx.compose.foundation.shape.CircleShape
-        ),
-        modifier = modifier.height(56.dp)
+    val colors = MaterialTheme.colorScheme
+    val serene = SereneTheme.palette
+    val pillBg by animateColorAsState(
+        targetValue = if (selected) serene.tonalActive else Color.Transparent,
+        label = "dock_bg"
+    )
+    val pillFg by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.onSurfaceVariant,
+        label = "dock_fg"
+    )
+
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = pillBg,
+        contentColor = pillFg,
+        modifier = modifier
+            .height(46.dp)
+            .squishable(scaleDown = 0.94f)
     ) {
         Row(
+            modifier = Modifier
+                .animateContentSize(
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                )
+                .padding(horizontal = if (selected) 16.dp else 13.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.animateContentSize(
-                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-            )
+            horizontalArrangement = Arrangement.Center
         ) {
-            key(currentSelectionKey) {
-                Crossfade(
-                    targetState = isEqualizer,
-                    animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
-                    label = "icon_transition_$label"
-                ) { isEq ->
-                    if (isEq) {
-                        AnimatedEqualizerIconDynamic(
-                            color = if (selected) onPrimaryColor else onContainerColor,
-                            size = 24.dp
-                        )
-                    } else {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = label,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-            }
-            
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(20.dp)
+            )
             AnimatedVisibility(
                 visible = selected,
                 enter = expandHorizontally(
@@ -208,15 +175,16 @@ private fun NavToolbarItem(
                 ) + fadeOut(
                     animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
                 ),
-                label = "text_visibility_$label"
+                label = "dock_label_$label"
             ) {
                 Text(
                     text = label,
-                    fontSize = 16.sp,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Clip,
-                    modifier = Modifier.padding(start = ButtonDefaults.IconSpacing)
+                    modifier = Modifier.padding(start = 7.dp)
                 )
             }
         }

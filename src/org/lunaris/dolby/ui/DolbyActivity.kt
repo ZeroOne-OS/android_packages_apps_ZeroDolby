@@ -23,6 +23,7 @@ import androidx.lifecycle.LifecycleOwner
 import org.lunaris.dolby.DolbyConstants
 import org.lunaris.dolby.ui.screens.DolbyNavHost
 import org.lunaris.dolby.ui.theme.DolbyTheme
+import org.lunaris.dolby.ui.theme.SereneTheme
 import org.lunaris.dolby.ui.viewmodel.DolbyViewModel
 import org.lunaris.dolby.ui.viewmodel.EqualizerViewModel
 
@@ -109,7 +110,7 @@ class DolbyActivity : ComponentActivity() {
             DolbyTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surface
+                    color = SereneTheme.palette.canvas
                 ) {
                     DolbyNavHost(
                         dolbyViewModel = dolbyViewModel,

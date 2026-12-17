@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.lunaris.dolby.audio.SoundLab
+import org.lunaris.dolby.ui.theme.SereneTheme
 import org.lunaris.dolby.utils.HapticFeedbackHelper
 import org.lunaris.dolby.utils.rememberHapticFeedback
 import kotlin.math.abs
@@ -52,15 +54,15 @@ fun formatDb(db: Float): String {
 }
 
 /**
- * The EQ and the headphone correction on a log frequency axis. The thin line is the EQ alone,
- * the filled one everything together (before the preamp).
+ * Serene log-frequency response curve for Sound Lab (EQ + headphone correction).
  */
 @Composable
 fun LabResponseCurve(settings: SoundLab.Settings, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val serene = SereneTheme.palette
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
-        color = colors.onSurfaceVariant, fontSize = 10.sp
+        color = colors.onSurfaceVariant.copy(alpha = 0.72f), fontSize = 10.sp
     )
     val hasCorrection = settings.correctionId != null
     val (total, eqOnly) = remember(settings.eqGains, settings.correctionId, settings.correctionAmount) {
@@ -75,31 +77,31 @@ fun LabResponseCurve(settings: SoundLab.Settings, modifier: Modifier = Modifier)
     val range = (ceil(peak / 6f) * 6f).coerceIn(12f, 24f)
 
     Canvas(modifier = modifier) {
-        val labelHeight = 14.dp.toPx()
+        val labelHeight = 16.dp.toPx()
         val plotHeight = size.height - labelHeight
         fun x(hz: Double) = (log10(hz / CURVE_MIN_HZ) / log10(CURVE_MAX_HZ / CURVE_MIN_HZ)).toFloat() * size.width
         fun y(db: Float) = plotHeight / 2f - db / range * (plotHeight / 2f)
 
         drawRoundRect(
-            color = colors.surfaceContainerHighest.copy(alpha = 0.5f),
+            color = serene.heroPillBg,
             size = Size(size.width, plotHeight),
-            cornerRadius = CornerRadius(16.dp.toPx())
+            cornerRadius = CornerRadius(18.dp.toPx())
         )
         for (db in listOf(-range / 2f, range / 2f)) {
-            drawLine(colors.outlineVariant.copy(alpha = 0.5f), Offset(0f, y(db)), Offset(size.width, y(db)), 1f)
+            drawLine(colors.onSurfaceVariant.copy(alpha = 0.14f), Offset(0f, y(db)), Offset(size.width, y(db)), 1f)
         }
-        drawLine(colors.outline.copy(alpha = 0.7f), Offset(0f, y(0f)), Offset(size.width, y(0f)), 1.5f)
+        drawLine(colors.onSurfaceVariant.copy(alpha = 0.28f), Offset(0f, y(0f)), Offset(size.width, y(0f)), 1.2.dp.toPx())
         GRID_HZ.forEach { hz ->
             val gx = x(hz)
-            drawLine(colors.outlineVariant.copy(alpha = 0.35f), Offset(gx, 0f), Offset(gx, plotHeight), 1f)
+            drawLine(colors.onSurfaceVariant.copy(alpha = 0.08f), Offset(gx, 0f), Offset(gx, plotHeight), 1f)
             val layout = textMeasurer.measure(formatHz(hz.toFloat()), labelStyle)
             drawText(layout, topLeft = Offset(
                 (gx - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width),
-                plotHeight + 2.dp.toPx()
+                plotHeight + 3.dp.toPx()
             ))
         }
         val dbLabel = textMeasurer.measure("±${range.toInt()} dB", labelStyle)
-        drawText(dbLabel, topLeft = Offset(6.dp.toPx(), 4.dp.toPx()))
+        drawText(dbLabel, topLeft = Offset(8.dp.toPx(), 6.dp.toPx()))
 
         fun path(values: List<Float>) = Path().apply {
             values.forEachIndexed { i, db ->
@@ -116,14 +118,14 @@ fun LabResponseCurve(settings: SoundLab.Settings, modifier: Modifier = Modifier)
             close()
         }
         drawPath(fill, Brush.verticalGradient(
-            listOf(colors.primary.copy(alpha = 0.30f), colors.primary.copy(alpha = 0.04f)),
+            listOf(colors.primary.copy(alpha = 0.28f), Color.Transparent),
             startY = 0f, endY = plotHeight
         ))
         if (hasCorrection) {
-            drawPath(path(eqOnly), colors.tertiary.copy(alpha = 0.8f),
-                style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(path(eqOnly), colors.primary.copy(alpha = 0.42f),
+                style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round))
         }
-        drawPath(totalPath, colors.primary, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(totalPath, colors.primary, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
@@ -140,6 +142,7 @@ fun VerticalGainSlider(
     stepDb: Float = SoundLab.EQ_STEP_DB
 ) {
     val colors = MaterialTheme.colorScheme
+    val serene = SereneTheme.palette
     val haptic = rememberHapticFeedback()
     val scope = rememberCoroutineScope()
     val currentValue by rememberUpdatedState(value)
@@ -182,10 +185,10 @@ fun VerticalGainSlider(
                 }
         ) {
             val cx = size.width / 2f
-            val track = 6.dp.toPx()
+            val track = 5.dp.toPx()
             fun y(db: Float) = (maxDb - db) / (2f * maxDb) * size.height
             drawRoundRect(
-                color = colors.surfaceContainerHighest,
+                color = serene.wellElevated,
                 topLeft = Offset(cx - track / 2f, 0f),
                 size = Size(track, size.height),
                 cornerRadius = CornerRadius(track / 2f)
@@ -198,9 +201,9 @@ fun VerticalGainSlider(
                 size = Size(track, abs(pos - zero).coerceAtLeast(1f)),
                 cornerRadius = CornerRadius(track / 2f)
             )
-            drawLine(colors.outline, Offset(cx - track, zero), Offset(cx + track, zero), 1.5f)
-            drawCircle(colors.primary, radius = 9.dp.toPx(), center = Offset(cx, pos))
-            drawCircle(colors.onPrimary, radius = 3.5.dp.toPx(), center = Offset(cx, pos))
+            drawLine(colors.onSurfaceVariant.copy(alpha = 0.35f), Offset(cx - track, zero), Offset(cx + track, zero), 1.2f)
+            drawCircle(colors.primary, radius = 8.dp.toPx(), center = Offset(cx, pos))
+            drawCircle(serene.card, radius = 3.dp.toPx(), center = Offset(cx, pos))
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(

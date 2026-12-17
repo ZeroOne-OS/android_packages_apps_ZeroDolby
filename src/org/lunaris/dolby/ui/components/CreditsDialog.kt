@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.lunaris.dolby.ui.theme.SereneTheme
 
 data class Contributor(
     val name: String,
@@ -43,14 +44,21 @@ fun CreditsDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    
-    val repoUrl = "https://github.com/crdroidandroid/android_packages_apps_LunarisDolby"
-    
+    val serene = SereneTheme.palette
+
+    val repoUrl = "https://github.com/ZeroOne-OS/android_packages_apps_ZeroDolby"
+
     val mainContributors = listOf(
+        Contributor(
+            name = "fakhrads",
+            githubUsername = "fakhrads",
+            contribution = "ZeroDolby Sound Lab & Serene M3 Expressive UI",
+            isHighlighted = true
+        ),
         Contributor(
             name = "Ghost",
             githubUsername = "Ghosuto",
-            contribution = "Rewrite Dolby in Compose (Lunaris Dolby)",
+            contribution = "Compose Dolby Architecture (Lunaris Dolby)",
             isHighlighted = true
         ),
         Contributor(
@@ -83,7 +91,7 @@ fun CreditsDialog(
                 .fillMaxHeight(0.85f),
             shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
+                containerColor = serene.canvas
             )
         ) {
             Column(
@@ -94,11 +102,8 @@ fun CreditsDialog(
                         .fillMaxWidth()
                         .height(140.dp)
                         .background(
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
-                                    MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.8f)
-                                )
+                            brush = Brush.verticalGradient(
+                                colors = listOf(serene.heroStart, serene.heroEnd)
                             )
                         ),
                     contentAlignment = Alignment.Center
@@ -110,15 +115,15 @@ fun CreditsDialog(
                         Icon(
                             imageVector = Icons.Default.Favorite,
                             contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            modifier = Modifier.size(44.dp),
+                            tint = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = "Credits & Contributors",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = serene.heroOnContent
                         )
                     }
                 }
@@ -201,7 +206,7 @@ fun CreditsDialog(
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "android_packages_apps_LunarisDolby",
+                                        text = "android_packages_apps_ZeroDolby",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                                     )

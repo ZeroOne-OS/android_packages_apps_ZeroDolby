@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024-2025 Lunaris AOSP
+ * Copyright (C) 2026 ZeroOne OS
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -7,9 +8,9 @@ package org.lunaris.dolby.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,14 +23,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.lunaris.dolby.domain.models.BandGain
-import kotlin.math.abs
+import org.lunaris.dolby.ui.theme.SereneTheme
 
+/**
+ * Serene draggable frequency response curve matching the approved v3 prototype:
+ * calm borderless well, subtle zero-dB hairline, luminous Monet curve + vertical glow fill,
+ * and floating dB pill while dragging.
+ */
 @Composable
 fun InteractiveFrequencyResponseCurve(
     bandGains: List<BandGain>,
@@ -38,90 +45,61 @@ fun InteractiveFrequencyResponseCurve(
     isActive: Boolean = false,
     isEditable: Boolean = true
 ) {
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val surfaceColor = MaterialTheme.colorScheme.surfaceVariant
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    val secondaryColor = MaterialTheme.colorScheme.secondary
-    val primaryContainerColor = MaterialTheme.colorScheme.primaryContainer
-    val errorColor = MaterialTheme.colorScheme.error
-    val surfaceContainerHighest = MaterialTheme.colorScheme.surfaceContainerHighest
-    
-    val backgroundColor = if (isActive) {
-        primaryContainerColor.copy(alpha = 0.4f)
-    } else {
-        surfaceContainerHighest.copy(alpha = 0.3f)
-    }
-    
-    val borderColor = if (isActive) {
-        primaryColor
-    } else if (!isEditable) {
-        errorColor.copy(alpha = 0.5f)
-    } else {
-        Color.Transparent
-    }
-    
-    val borderWidth = if (isActive) 2.dp else if (!isEditable) 1.dp else 0.dp
-    
+    val colors = MaterialTheme.colorScheme
+    val serene = SereneTheme.palette
+    val primaryColor = colors.primary
+    val onSurfaceVariant = colors.onSurfaceVariant
+
     var draggedIndex by remember { mutableStateOf<Int?>(null) }
     var controlPoints by remember { mutableStateOf(bandGains.map { it.gain }) }
-    
+
     LaunchedEffect(bandGains) {
         if (draggedIndex == null) {
             controlPoints = bandGains.map { it.gain }
         }
     }
-    
+
     Box(modifier = modifier) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(MaterialTheme.shapes.large)
-                .background(backgroundColor)
-                .border(
-                    width = borderWidth,
-                    color = borderColor,
-                    shape = MaterialTheme.shapes.large
-                )
-                .pointerInput(isEditable) {
-                    if (isEditable) {
+                .clip(RoundedCornerShape(22.dp))
+                .background(serene.well)
+                .pointerInput(isEditable, bandGains.size) {
+                    if (isEditable && bandGains.size > 1) {
                         detectDragGestures(
                             onDragStart = { offset ->
-                                val width = size.width
-                                val height = size.height
-                                val stepX = width / (bandGains.size - 1).toFloat()
-                                
+                                val width = size.width.toFloat()
+                                val height = size.height.toFloat()
+                                val padX = 18.dp.toPx()
+                                val usableW = (width - padX * 2f).coerceAtLeast(1f)
+                                val stepX = usableW / (bandGains.size - 1).toFloat()
+
                                 var closestIndex = -1
                                 var closestDistance = Float.MAX_VALUE
-                                
+
                                 bandGains.forEachIndexed { index, _ ->
-                                    val x = index * stepX
-                                    val normalizedGain = (controlPoints[index] / 150f).coerceIn(-1f, 1f)
-                                    val y = height / 2 - (normalizedGain * height / 2 * 0.85f)
-                                    
-                                    val distance = kotlin.math.sqrt(
-                                        (offset.x - x) * (offset.x - x) + 
-                                        (offset.y - y) * (offset.y - y)
-                                    )
-                                    
+                                    val x = padX + index * stepX
+                                    val normalizedGain = (controlPoints.getOrElse(index) { 0 } / 150f).coerceIn(-1f, 1f)
+                                    val y = height / 2f - (normalizedGain * height / 2f * 0.78f)
+                                    val distance = kotlin.math.hypot(offset.x - x, offset.y - y)
                                     if (distance < closestDistance && distance < 120f) {
                                         closestDistance = distance
                                         closestIndex = index
                                     }
                                 }
-                                
                                 if (closestIndex != -1) {
                                     draggedIndex = closestIndex
                                 }
                             },
                             onDrag = { change, _ ->
                                 draggedIndex?.let { index ->
-                                    val height = size.height
-                                    val centerY = height / 2
-                                    val y = change.position.y
-                                    val normalizedGain = ((centerY - y) / (height / 2 * 0.85f)).coerceIn(-1f, 1f)
+                                    val height = size.height.toFloat()
+                                    val centerY = height / 2f
+                                    val normalizedGain = ((centerY - change.position.y) / (centerY * 0.78f)).coerceIn(-1f, 1f)
                                     val newGain = (normalizedGain * 150).toInt().coerceIn(-150, 150)
-                                    
-                                    if (controlPoints[index] != newGain) {
+
+                                    if (controlPoints.getOrNull(index) != newGain) {
                                         controlPoints = controlPoints.toMutableList().apply {
                                             this[index] = newGain
                                         }
@@ -131,7 +109,9 @@ fun InteractiveFrequencyResponseCurve(
                             },
                             onDragEnd = {
                                 draggedIndex?.let { index ->
-                                    onBandGainChange(index, controlPoints[index])
+                                    controlPoints.getOrNull(index)?.let { gain ->
+                                        onBandGainChange(index, gain)
+                                    }
                                 }
                                 draggedIndex = null
                             },
@@ -144,226 +124,150 @@ fun InteractiveFrequencyResponseCurve(
         ) {
             val width = size.width
             val height = size.height
-            val centerY = height / 2
-            
-            val gridColor = if (isActive) {
-                surfaceColor.copy(alpha = 0.4f)
-            } else {
-                surfaceColor.copy(alpha = 0.3f)
-            }
-            
-            val gridVerticalColor = if (isActive) {
-                surfaceColor.copy(alpha = 0.3f)
-            } else {
-                surfaceColor.copy(alpha = 0.2f)
-            }
-            
+            val centerY = height / 2f
+            val padX = 18.dp.toPx()
+            val usableW = (width - padX * 2f).coerceAtLeast(1f)
+
+            // Calm subtle horizontal reference lines
             drawLine(
-                color = if (isActive) {
-                    surfaceColor.copy(alpha = 0.7f)
-                } else {
-                    surfaceColor.copy(alpha = 0.5f)
-                },
+                color = onSurfaceVariant.copy(alpha = 0.22f),
                 start = Offset(0f, centerY),
                 end = Offset(width, centerY),
-                strokeWidth = 3f
+                strokeWidth = 1.2.dp.toPx()
             )
-            
-            for (i in 1..4) {
-                val y = (height / 5) * i
+            for (frac in listOf(0.22f, 0.78f)) {
                 drawLine(
-                    color = gridColor.copy(alpha = 0.3f),
-                    start = Offset(0f, y),
-                    end = Offset(width, y),
+                    color = onSurfaceVariant.copy(alpha = 0.08f),
+                    start = Offset(0f, height * frac),
+                    end = Offset(width, height * frac),
                     strokeWidth = 1f
                 )
             }
-            
-            val stepX = width / (bandGains.size - 1)
-            bandGains.forEachIndexed { index, _ ->
-                val x = index * stepX
-                drawLine(
-                    color = gridVerticalColor,
-                    start = Offset(x, 0f),
-                    end = Offset(x, height),
-                    strokeWidth = 1f
-                )
-            }
-            
-            if (bandGains.isNotEmpty() && controlPoints.isNotEmpty()) {
+
+            if (bandGains.size > 1 && controlPoints.size == bandGains.size) {
+                val stepX = usableW / (bandGains.size - 1).toFloat()
                 val path = Path()
-                
+
                 controlPoints.forEachIndexed { index, gain ->
-                    val x = index * stepX
+                    val x = padX + index * stepX
                     val normalizedGain = (gain / 150f).coerceIn(-1f, 1f)
-                    val y = centerY - (normalizedGain * centerY * 0.85f)
-                    
+                    val y = centerY - (normalizedGain * centerY * 0.78f)
+
                     if (index == 0) {
                         path.moveTo(x, y)
                     } else {
-                        val prevX = (index - 1) * stepX
-                        val prevGain = controlPoints[index - 1]
-                        val prevNormalizedGain = (prevGain / 150f).coerceIn(-1f, 1f)
-                        val prevY = centerY - (prevNormalizedGain * centerY * 0.85f)
-                        
-                        val cpX1 = prevX + stepX * 0.4f
-                        val cpY1 = prevY
-                        val cpX2 = x - stepX * 0.4f
-                        val cpY2 = y
-                        
-                        path.cubicTo(cpX1, cpY1, cpX2, cpY2, x, y)
+                        val prevX = padX + (index - 1) * stepX
+                        val prevNorm = (controlPoints[index - 1] / 150f).coerceIn(-1f, 1f)
+                        val prevY = centerY - (prevNorm * centerY * 0.78f)
+                        path.cubicTo(
+                            prevX + stepX * 0.42f, prevY,
+                            x - stepX * 0.42f, y,
+                            x, y
+                        )
                     }
                 }
-                
-                drawPath(
-                    path = path,
-                    color = if (isActive) primaryColor else primaryColor.copy(alpha = 0.8f),
-                    style = Stroke(width = if (isActive) 5f else 4f)
-                )
-                
+
                 val fillPath = Path().apply {
                     addPath(path)
-                    lineTo(width, height)
-                    lineTo(0f, height)
+                    lineTo(padX + usableW, height)
+                    lineTo(padX, height)
                     close()
                 }
-                
                 drawPath(
                     path = fillPath,
                     brush = Brush.verticalGradient(
-                        colors = if (isActive) {
-                            listOf(
-                                primaryColor.copy(alpha = 0.4f),
-                                primaryColor.copy(alpha = 0.08f)
-                            )
-                        } else {
-                            listOf(
-                                primaryColor.copy(alpha = 0.3f),
-                                primaryColor.copy(alpha = 0.05f)
-                            )
-                        }
+                        colors = listOf(
+                            primaryColor.copy(alpha = if (isActive) 0.28f else 0.18f),
+                            primaryColor.copy(alpha = 0.0f)
+                        )
                     )
                 )
-                
+
+                drawPath(
+                    path = path,
+                    color = primaryColor.copy(alpha = if (isActive) 1f else 0.8f),
+                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                )
+
                 controlPoints.forEachIndexed { index, gain ->
-                    val x = index * stepX
+                    val x = padX + index * stepX
                     val normalizedGain = (gain / 150f).coerceIn(-1f, 1f)
-                    val y = centerY - (normalizedGain * centerY * 0.85f)
-                    
-                    val isBeingDragged = draggedIndex == index
-                    val pointRadius = if (isBeingDragged) 14f else 10f
-                    
-                    if (isBeingDragged) {
+                    val y = centerY - (normalizedGain * centerY * 0.78f)
+                    val isDragging = draggedIndex == index
+
+                    if (isDragging) {
                         drawCircle(
-                            color = primaryColor.copy(alpha = 0.3f),
-                            radius = 24f,
+                            color = primaryColor.copy(alpha = 0.26f),
+                            radius = 16.dp.toPx(),
                             center = Offset(x, y)
                         )
                     }
-                    
+
+                    val nodeR = if (isDragging) 6.5.dp.toPx() else 4.5.dp.toPx()
                     drawCircle(
-                        color = Color.White,
-                        radius = pointRadius,
+                        color = primaryColor,
+                        radius = nodeR,
                         center = Offset(x, y)
                     )
-                    
                     drawCircle(
-                        color = if (isActive) primaryColor else primaryColor.copy(alpha = 0.8f),
-                        radius = pointRadius - 2f,
+                        color = serene.well,
+                        radius = nodeR * 0.44f,
                         center = Offset(x, y)
                     )
                 }
             }
         }
-        
+
+        // Frequency axis labels
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp, start = 8.dp, end = 8.dp),
+                .padding(bottom = 8.dp, start = 14.dp, end = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            bandGains.forEach { bandGain ->
-                Text(
-                    text = if (bandGain.frequency >= 1000) {
-                        "${bandGain.frequency / 1000}k"
-                    } else {
-                        "${bandGain.frequency}"
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isActive) {
-                        onSurfaceColor.copy(alpha = 0.8f)
-                    } else {
-                        onSurfaceColor.copy(alpha = 0.7f)
-                    },
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium
-                )
+            val step = if (bandGains.size > 10) 2 else 1
+            bandGains.forEachIndexed { idx, bandGain ->
+                if (idx % step == 0 || idx == bandGains.lastIndex) {
+                    Text(
+                        text = if (bandGain.frequency >= 1000) "${bandGain.frequency / 1000}k" else "${bandGain.frequency}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = onSurfaceVariant.copy(alpha = 0.72f),
+                        fontSize = 10.sp
+                    )
+                }
             }
         }
-        
+
+        // dB scale ticks
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = 4.dp),
+                .padding(start = 8.dp, top = 8.dp, bottom = 22.dp)
+                .fillMaxHeight(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "+15",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isActive) {
-                    secondaryColor
-                } else {
-                    secondaryColor.copy(alpha = 0.8f)
-                },
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(vertical = 12.dp)
-            )
-            Text(
-                text = "0",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isActive) {
-                    secondaryColor
-                } else {
-                    secondaryColor.copy(alpha = 0.8f)
-                },
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(vertical = 12.dp)
-            )
-            Text(
-                text = "-15",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isActive) {
-                    secondaryColor
-                } else {
-                    secondaryColor.copy(alpha = 0.8f)
-                },
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(vertical = 12.dp)
-            )
+            Text("+15", fontSize = 9.sp, color = onSurfaceVariant.copy(alpha = 0.55f))
+            Text("0", fontSize = 9.sp, color = onSurfaceVariant.copy(alpha = 0.55f))
+            Text("-15", fontSize = 9.sp, color = onSurfaceVariant.copy(alpha = 0.55f))
         }
-        
+
         draggedIndex?.let { index ->
-            val gain = controlPoints[index]
-            val gainDb = gain / 10f
-            
+            val gainDb = (controlPoints.getOrElse(index) { 0 }) / 10f
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 8.dp),
-                shape = MaterialTheme.shapes.small,
+                    .padding(top = 10.dp),
+                shape = CircleShape,
                 color = primaryColor,
                 shadowElevation = 4.dp
             ) {
                 Text(
                     text = "${if (gainDb >= 0) "+" else ""}%.1f dB".format(gainDb),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                 )
             }
         }
